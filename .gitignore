@@ -1,0 +1,10 @@
+node_modules/
+.env
+.env.*
+!.env.example
+client_secret*.json
+*.pem
+*.log
+coverage/
+.DS_Store
+*.workflow.build/
