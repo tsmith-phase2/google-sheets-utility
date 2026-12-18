@@ -108,7 +108,9 @@ export async function main(argv, { env = process.env, platform = process.platfor
     if (parsed.values.help) { out(commandHelp(command)); return ExitCode.OK; }
     wantsNotify = Boolean(parsed.values.notify);
 
-    const ctx = await createContext({ env, platform, verbose: parsed.values.verbose, overrides: { stdout: out, stderr: err, ...overrides } });
+    const ctx = await createContext({
+      env, platform, verbose: parsed.values.verbose, overrides: { stdout: out, stderr: err, ...overrides },
+    });
     const result = await command.run(ctx, parsed);
     const exitCode = result?.exitCode ?? ExitCode.OK;
     await doNotify(exitCode === ExitCode.OK ? (result?.summary ?? 'Done.') : `Failed: ${result?.summary ?? 'see terminal output'}`);

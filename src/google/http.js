@@ -95,7 +95,11 @@ export class GoogleApiClient {
       if (response.ok) {
         this.log.debug('api.ok', { op, status: response.status, attempt, durationMs });
         const text = await response.text();
-        return text ? JSON.parse(text) : null;
+        try {
+          return text ? JSON.parse(text) : null;
+        } catch (err) {
+          throw new ApiError('Google returned a response that is not valid JSON.', { status: response.status, cause: err });
+        }
       }
 
       const parsed = await readErrorBody(response);
