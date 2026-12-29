@@ -8,32 +8,7 @@ export function quoteSheetName(title) {
 }
 
 /**
- * Convert a 1-based column number to letters (1 → A, 27 → AA).
- * @param {number} column
- * @returns {string}
- */
-export function columnToLetters(column) {
-  let n = column;
-  let out = '';
-  while (n > 0) {
-    const rem = (n - 1) % 26;
-    out = String.fromCharCode(65 + rem) + out;
-    n   = Math.floor((n - 1) / 26);
-  }
-  return out;
-}
-
-/**
- * Convert column letters to a 1-based number (A → 1, AA → 27).
- * @param {string} letters
- * @returns {number}
- */
-export function lettersToColumn(letters) {
-  return [...letters.toUpperCase()].reduce((acc, ch) => acc * 26 + (ch.charCodeAt(0) - 64), 0);
-}
-
-/**
- * Convert `#RRGGBB` to a Sheets API color object (components 0–1).
+ * Convert `#RRGGBB` to a Sheets API color object (components 0-1).
  * @param {string} hex
  * @returns {{red: number, green: number, blue: number}}
  */

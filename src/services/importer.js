@@ -35,7 +35,6 @@ export function titleFromFile(file) {
  * @typedef {object} ImportDependencies
  * @property {object} config                         Effective configuration.
  * @property {import('../google/sheets.js').SheetsApi} sheets
- * @property {import('../google/drive.js').DriveApi}   drive
  * @property {import('./ledger.js').ImportLedger}      ledger
  * @property {import('../utils/logger.js').Logger}     log
  * @property {boolean} [force]                       Bypass the duplicate guard.
@@ -47,7 +46,7 @@ export function titleFromFile(file) {
  *
  * Pass 1 validates and measures the file (no network). Only then is the spreadsheet created with
  * the exact grid size, data uploaded in chunks, formatting applied in a single batch, and the file
- * optionally moved to the configured Drive folder. If anything fails after creation the
+ * If anything fails after creation the
  * spreadsheet is marked incomplete and a {@link PartialImportError} carries the recovery details.
  * The original CSV is only ever read.
  * @param {string} file
@@ -56,7 +55,7 @@ export function titleFromFile(file) {
  * @throws {InputError | PartialImportError | import('../utils/errors.js').ApiError}
  */
 export async function importCsv(file, deps) {
-  const { config, sheets, drive, ledger, log, force = false, onProgress = () => {} } = deps;
+  const { config, sheets, ledger, log, force = false, onProgress = () => {} } = deps;
   const title = titleFromFile(file);
 
   onProgress({ stage: 'validate' });
@@ -74,9 +73,6 @@ export async function importCsv(file, deps) {
         };
       }
     }
-
-    const folderId = config.drive.destinationFolderId;
-    if (folderId) await drive.assertFolder(folderId);
 
     onProgress({ stage: 'create' });
     const created = await sheets.createSpreadsheet({
@@ -102,22 +98,13 @@ export async function importCsv(file, deps) {
       stage = 'format';
       onProgress({ stage: 'format' });
       await sheets.batchUpdate(created.spreadsheetId, buildFormatRequests({
-        sheetId: created.sheetId, dataRows: scan.rowCount, dataColumns: scan.columnCount,
-        gridRows: scan.rowCount, gridColumns: scan.columnCount, crop: false,
+        sheetId: created.sheetId, rows: scan.rowCount, columns: scan.columnCount,
       }, config.spreadsheet));
-
-      if (folderId) {
-        stage = 'move';
-        onProgress({ stage: 'move' });
-        await drive.moveToFolder(created.spreadsheetId, folderId);
-      }
     } catch (err) {
       log.error('import.failed_after_create', { spreadsheetId: created.spreadsheetId, stage, error: err });
-      if (stage !== 'move') await markIncomplete(sheets, created.spreadsheetId, title, log);
+      await markIncomplete(sheets, created.spreadsheetId, title, log);
       throw new PartialImportError(
-        stage === 'move'
-          ? 'The spreadsheet was imported and formatted but could not be moved to the Drive folder.'
-          : `Import failed while ${stage === 'write' ? 'writing data' : 'formatting'}: ${err.message}`,
+        `Import failed while ${stage === 'write' ? 'writing data' : 'formatting'}: ${err.message}`,
         { spreadsheetId: created.spreadsheetId, url: created.url, stage, cause: err },
       );
     }

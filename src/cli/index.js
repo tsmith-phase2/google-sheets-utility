@@ -3,20 +3,16 @@ import { readFileSync } from 'node:fs';
 import { createContext } from './context.js';
 import { notify }        from '../macos/notify.js';
 import { UsageError, ExitCode, formatError, exitCodeFor } from '../utils/errors.js';
-import { importCommand, importLatestCommand } from './commands/import.js';
-import { formatCommand, formatActiveCommand } from './commands/format.js';
+import { importCommand } from './commands/import.js';
 import { authLoginCommand, authStatusCommand, authLogoutCommand } from './commands/auth.js';
-import { configShowCommand, configPathCommand, configInitCommand, configSetCommand } from './commands/config.js';
-import { driveCreateFolderCommand } from './commands/drive.js';
+import { configShowCommand, configPathCommand } from './commands/config.js';
 import { macosInstallCommand, macosUninstallCommand, macosStatusCommand } from './commands/macos.js';
 import { doctorCommand } from './commands/doctor.js';
 
 const COMMANDS = [
   authLoginCommand, authStatusCommand, authLogoutCommand,
-  importCommand, importLatestCommand,
-  formatCommand, formatActiveCommand,
-  configShowCommand, configPathCommand, configInitCommand, configSetCommand,
-  driveCreateFolderCommand,
+  importCommand,
+  configShowCommand, configPathCommand,
   macosInstallCommand, macosUninstallCommand, macosStatusCommand,
   doctorCommand,
 ];
@@ -50,8 +46,7 @@ export function rootHelp() {
     ...optionLines(GLOBAL_OPTIONS),
     '',
     'Run `sheet-tools <command> --help` for details.',
-    'Exit codes: 0 ok, 1 error, 2 usage, 3 config, 4 auth, 5 invalid input, 6 Google API,',
-    '7 confirmation needed, 8 environment.',
+    'Exit codes: 0 ok, 1 error, 2 usage, 3 config, 4 auth, 5 invalid input, 6 Google API, 8 environment.',
   ].join('\n');
 }
 

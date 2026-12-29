@@ -1,16 +1,12 @@
 /**
- * OAuth authorization profiles. Import and format authorization are deliberately separate so that
- * the common path (CSV import) only ever holds the narrow `drive.file` scope.
+ * OAuth authorization profiles. Only the narrow `drive.file` scope is used: it grants access solely
+ * to spreadsheets this tool creates, never to the rest of the user's Drive.
  * @type {Readonly<Record<string, {scopes: string[], summary: string}>>}
  */
 export const PROFILES = Object.freeze({
   import: {
     scopes:  ['https://www.googleapis.com/auth/drive.file'],
     summary: 'Create and manage spreadsheets created by this tool (drive.file).',
-  },
-  format: {
-    scopes:  ['https://www.googleapis.com/auth/spreadsheets'],
-    summary: 'Read and edit any spreadsheet you can open, to format existing tabs (spreadsheets).',
   },
 });
 

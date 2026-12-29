@@ -5,11 +5,8 @@ import os       from 'node:os';
 import path     from 'node:path';
 import { sanitize, scrubText, isSensitiveKey } from '../src/utils/redact.js';
 import { createLogger } from '../src/utils/logger.js';
-import { parseSheetUrl } from '../src/utils/sheet-url.js';
 import { expandHome, configDir, stateDir } from '../src/utils/paths.js';
-import { formatError, exitCodeFor, ExitCode, InputError, ApiError } from '../src/utils/errors.js';
-
-const ID = '1AbCdEfGhIjKlMnOpQrStUvWxYz0123456789_-abcde';
+import { formatError, exitCodeFor, ExitCode, ApiError } from '../src/utils/errors.js';
 
 test('scrubText removes token-shaped substrings', () => {
   const text = scrubText('Bearer ya29.a0AfH6SMB-secret and 1//0gAbCdEfGhIjKlMnOpQrStUv and GOCSPX-abc_123 ?code=4/0Abc&x=1');
@@ -46,26 +43,6 @@ test('logger writes sanitized JSON lines with 0600 permissions', async () => {
   assert.deepEqual(entry, { ts: '2026-01-01T00:00:00.000Z', level: 'info', event: 'evt', token: '[REDACTED]', rowCount: 3, rows: '[REDACTED]' });
   assert.equal((await fs.stat(file)).mode & 0o777, 0o600);
   await fs.rm(dir, { recursive: true });
-});
-
-test('parseSheetUrl extracts id and gid from hash, query and default forms', () => {
-  assert.deepEqual(parseSheetUrl(`https://docs.google.com/spreadsheets/d/${ID}/edit#gid=123`).gid, 123);
-  assert.equal(parseSheetUrl(`https://docs.google.com/spreadsheets/d/${ID}/edit?gid=7#gid=9`).gid, 9);
-  assert.equal(parseSheetUrl(`https://docs.google.com/spreadsheets/d/${ID}/edit?gid=7`).gid, 7);
-  assert.equal(parseSheetUrl(`https://docs.google.com/spreadsheets/d/${ID}/edit`).gid, null);
-  assert.equal(parseSheetUrl(`https://docs.google.com/spreadsheets/u/1/d/${ID}/edit#gid=0`).spreadsheetId, ID);
-  assert.equal(parseSheetUrl(`  https://docs.google.com/spreadsheets/d/${ID}/edit#gid=0\n`).gid, 0);
-});
-
-test('parseSheetUrl rejects non-Sheets, non-https, lookalike hosts and bad gid', () => {
-  const bad = [
-    'not a url', '', `http://docs.google.com/spreadsheets/d/${ID}/edit`,
-    `https://docs.google.com.evil.example/spreadsheets/d/${ID}/edit`, `https://evil.example/spreadsheets/d/${ID}/edit`,
-    `https://user:pw@docs.google.com/spreadsheets/d/${ID}/edit`, `https://docs.google.com/document/d/${ID}/edit`,
-    'https://docs.google.com/spreadsheets/d/short/edit', `https://docs.google.com/spreadsheets/d/${ID}/edit#gid=abc`,
-    `javascript:alert(1)`, `https://docs.google.com:8443/spreadsheets/d/${ID}/edit`,
-  ];
-  for (const input of bad) assert.throws(() => parseSheetUrl(input), InputError, input);
 });
 
 test('path helpers honor overrides and expand ~', () => {

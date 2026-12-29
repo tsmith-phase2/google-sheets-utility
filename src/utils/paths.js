@@ -38,7 +38,7 @@ export function stateDir(env = process.env, home = os.homedir()) {
 }
 
 /**
- * Directory for generated launcher scripts used by Shortcuts and Quick Actions.
+ * Directory for generated launcher scripts used by the Finder Quick Action.
  * @param {NodeJS.ProcessEnv} [env]
  * @param {string} [home]
  * @returns {string}

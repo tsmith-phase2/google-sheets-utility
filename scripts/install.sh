@@ -1,5 +1,5 @@
 #!/bin/bash
-# Install sheet-tools on this Mac: dependencies, CLI symlink, Shortcut launchers, Finder Quick Action.
+# Install sheet-tools on this Mac: dependencies, CLI symlink, launcher, Finder Quick Action.
 # Safe to re-run (idempotent). Requires macOS and Node.js >= 22.12 already installed.
 set -euo pipefail
 
@@ -65,6 +65,6 @@ cat <<NEXT
 Next steps
   1. Create the Google OAuth client:   docs/GOOGLE_SETUP.md
   2. Sign in:                          node "$REPO_DIR/bin/sheet-tools.js" auth login --client-file ~/Downloads/client_secret_XXXX.json
-  3. Create the three Shortcuts:       docs/MACOS_SETUP.md
+  3. Optional keyboard shortcut:       docs/MACOS_SETUP.md (section 3)
   4. Verify everything:                node "$REPO_DIR/bin/sheet-tools.js" doctor
 NEXT

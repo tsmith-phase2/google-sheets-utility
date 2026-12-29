@@ -14,27 +14,13 @@ One-time setup. Nothing here requires a hosted service: the tool talks directly 
 
 - **User type: Internal** (recommended for Phase2). Internal apps need no Google verification and refresh tokens do **not** expire after 7 days.
 - If you must use **External**, be aware: in *Testing* status refresh tokens expire after 7 days (symptom: `Your Google authorization has expired or was revoked` weekly), and sensitive scopes require verification to go to *Production*.
-- Add the scopes below on the consent screen (Data Access):
+- Add the scopes below on the consent screen (Data Access): add only `drive.file`.
 
-| Profile | Scope | Sensitivity | Used for |
-|---|---|---|---|
-| `import` | `https://www.googleapis.com/auth/drive.file` | Non-sensitive | Creating spreadsheets, writing and formatting them, moving them to a folder this tool created |
-| `format` | `https://www.googleapis.com/auth/spreadsheets` | Sensitive | Formatting **existing** spreadsheets created elsewhere |
+| Scope | Sensitivity | Used for |
+|---|---|---|
+| `https://www.googleapis.com/auth/drive.file` | Non-sensitive | Creating spreadsheets, writing and formatting them |
 
-### Why two profiles
-
-`drive.file` only grants access to files this OAuth client created (or that you explicitly open with it). It is the minimum needed for the core workflow (CSV → new spreadsheet), so import never holds broad access.
-
-Formatting an arbitrary existing spreadsheet needs more. The narrowest scope that allows it is `spreadsheets`; `drive.file` alone cannot see files made by other apps. Rather than request it up front, authorize it only if you use `format` / `format-active` on sheets this tool did not create:
-
-```bash
-sheet-tools auth login --profile import   # everyday use
-sheet-tools auth login --profile format   # only when formatting existing sheets
-```
-
-`format` tries the `import` authorization first and only falls back to `format` when Google reports the file is not accessible. Sheets created by `import` can therefore be re-formatted without the broader scope.
-
-> **Destination folder.** `drive.file` cannot see folders it did not create, and requesting full `drive` access just to file spreadsheets is not worth it. Use `sheet-tools drive create-folder "CSV Imports" --set` to create a folder the tool owns and set it as `drive.destinationFolderId`.
+`drive.file` only grants access to files this OAuth client created. It is the minimum needed for CSV → new spreadsheet, so the tool never holds access to the rest of your Drive. No other scope is requested.
 
 ## 3. OAuth client
 
@@ -58,7 +44,7 @@ Needed only if your Workspace restricts third-party apps (recommended for Phase2
 
 1. **Admin console → Security → Access and data control → API controls → Manage Third-Party App Access**.
 2. **Configure new app → OAuth App Name Or Client ID** → paste the client ID (`…apps.googleusercontent.com`) → select it.
-3. Choose **Trusted** (or *Limited* with the scopes above allowed) for the relevant organizational unit.
+3. Choose **Trusted** (or *Limited* with the scope above allowed) for the relevant organizational unit.
 4. If *Internal* consent is used, the client belongs to your org automatically; the trust setting above still governs scope access.
 
 Optional hardening:
@@ -76,5 +62,4 @@ sheet-tools doctor
 
 ## What is not covered by this document
 
-- Shared drives: moving spreadsheets into a shared-drive folder requires membership and a folder created by this tool; see `docs/TROUBLESHOOTING.md`.
 - Quotas: the default Sheets API quota (60 write requests/min/user) is ample for typical files; very large imports spread over several minutes. The client backs off and retries automatically.

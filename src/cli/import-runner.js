@@ -14,7 +14,6 @@ import { SheetToolsError, ExitCode, formatError } from '../utils/errors.js';
  */
 export async function runImports(ctx, files, { force = false, open = true } = {}) {
   const sheets   = await ctx.sheets('import');
-  const drive    = await ctx.drive('import');
   const failures = [];
   let   imported = 0;
 
@@ -24,7 +23,7 @@ export async function runImports(ctx, files, { force = false, open = true } = {}
     ctx.stdout(`Importing ${name} …`);
     try {
       const result = await importCsv(file, {
-        config: ctx.config, sheets, drive, ledger: ctx.ledger, log: ctx.log, force,
+        config: ctx.config, sheets, ledger: ctx.ledger, log: ctx.log, force,
       });
       const shape = `${result.rowCount.toLocaleString('en-US')} rows × ${result.columnCount} columns`;
       ctx.stdout(result.status === 'duplicate'

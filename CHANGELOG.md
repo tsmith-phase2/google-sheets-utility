@@ -2,6 +2,20 @@
 
 Format: [Keep a Changelog](https://keepachangelog.com/). Versioning: SemVer.
 
+## [0.2.0] - 2026-12-29
+
+Trimmed to the core workflow: right-click a CSV → formatted Google Sheet.
+
+### Removed
+- `import-latest`, `format`, `format-active`, `drive create-folder` and the `drive.destinationFolderId` setting.
+- Crop-safety analysis, Chrome AppleScript and Downloads-folder code, `config set|init`, `macos.downloadsDirectory`, `spreadsheet.cropToData`.
+- The `spreadsheets` OAuth scope and the `--profile` option: sign-in now requests only `drive.file`.
+- Shortcuts documentation and the extra launchers; one launcher (`import-selected`) backs the Finder Quick Action.
+
+### Changed
+- Standard formatting is applied only to newly created sheets (freeze → font → size → auto-resize → banding); the grid is created at data size so no crop is needed.
+- Exit code 7 (confirmation needed) is no longer used.
+
 ## [0.1.0] - 2026-12-18
 
 Initial release.
@@ -23,4 +37,4 @@ Initial release.
 
 ### Verification
 - Automated: Linux, Node 22, fake Google/OAuth endpoints. `npm audit --omit=dev`: 0 vulnerabilities.
-- **Not yet verified** (needs a Mac and a Google test project): live Sheets/Drive/OAuth calls, `security -i` write path, Automator workflow load, Shortcuts, Chrome AppleScript. Smoke-test checklist: `doctor` → `auth login` → `import` a synthetic CSV (leading zeros, `=1+1`, embedded newline) → `format` an existing sheet → trigger each Shortcut.
+- **Not yet verified** (needs a Mac and a Google test project): live Sheets/Drive/OAuth calls, `security -i` write path, Automator workflow load, Shortcuts, Chrome AppleScript. Smoke-test checklist: `doctor` → `auth login` → `import` a synthetic CSV (leading zeros, `=1+1`, embedded newline) → right-click Quick Action.

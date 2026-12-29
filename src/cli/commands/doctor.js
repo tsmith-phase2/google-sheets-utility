@@ -1,8 +1,7 @@
 import fs   from 'node:fs/promises';
 import { constants as fsConstants } from 'node:fs';
-import { PROFILES, PROFILE_NAMES } from '../../auth/profiles.js';
+import { PROFILES } from '../../auth/profiles.js';
 import { macosStatus } from '../../macos/installer.js';
-import { expandHome }  from '../../utils/paths.js';
 import { ensurePrivateDir } from '../../utils/fs-safe.js';
 import { ExitCode }    from '../../utils/errors.js';
 
@@ -46,44 +45,34 @@ async function checkKeychain(ctx) {
 }
 
 async function checkAuth(ctx) {
-  const checks = [];
   const client = await ctx.oauth.loadClient().catch(() => null);
-  checks.push(client
+  const checks = [client
     ? { name: 'OAuth client', status: 'ok', detail: 'stored in Keychain' }
-    : { name: 'OAuth client', status: 'fail', detail: 'missing: run `sheet-tools auth login --client-file <file>`' });
-  for (const profile of PROFILE_NAMES) {
-    const tokens = client ? await ctx.oauth.loadTokens(profile).catch(() => null) : null;
-    if (!tokens) {
-      checks.push({ name: `Authorization: ${profile}`, status: profile === 'import' ? 'fail' : 'warn',
-        detail: `not signed in (${PROFILES[profile].summary})` });
-      continue;
-    }
-    const outcome = await ctx.oauth.getAccessToken(profile, { forceRefresh: true }).then(() => null, (err) => err);
-    checks.push(outcome
-      ? { name: `Authorization: ${profile}`, status: 'fail', detail: outcome.message }
-      : { name: `Authorization: ${profile}`, status: 'ok', detail: 'refresh token valid' });
+    : { name: 'OAuth client', status: 'fail', detail: 'missing: run `sheet-tools auth login --client-file <file>`' }];
+  const tokens = client ? await ctx.oauth.loadTokens('import').catch(() => null) : null;
+  if (!tokens) {
+    checks.push({ name: 'Authorization', status: 'fail', detail: `not signed in (${PROFILES.import.summary})` });
+    return checks;
   }
+  const outcome = await ctx.oauth.getAccessToken('import', { forceRefresh: true }).then(() => null, (err) => err);
+  checks.push(outcome
+    ? { name: 'Authorization', status: 'fail', detail: outcome.message }
+    : { name: 'Authorization', status: 'ok', detail: 'refresh token valid' });
   return checks;
 }
 
 async function checkMacos(ctx) {
   if (ctx.platform !== 'darwin') return [{ name: 'macOS integration', status: 'skip', detail: 'not running on macOS' }];
-  const checks  = [];
   const exists  = (file, mode = fsConstants.R_OK) => fs.access(file, mode).then(() => true, () => false);
-
-  checks.push({ name: 'osascript', status: await exists('/usr/bin/osascript', fsConstants.X_OK) ? 'ok' : 'fail', detail: '/usr/bin/osascript' });
+  const checks  = [];
   const browser = await ctx.runner('/usr/bin/open', ['-Ra', ctx.config.macos.browser]).catch(() => ({ code: 1 }));
+  checks.push({ name: 'osascript (notifications)', status: await exists('/usr/bin/osascript', fsConstants.X_OK) ? 'ok' : 'fail', detail: '/usr/bin/osascript' });
   checks.push({ name: `Browser "${ctx.config.macos.browser}"`, status: browser.code === 0 ? 'ok' : 'fail', detail: browser.code === 0 ? 'installed' : 'not found' });
 
-  const downloads = expandHome(ctx.config.macos.downloadsDirectory);
-  checks.push({ name: 'Downloads directory', status: await exists(downloads) ? 'ok' : 'fail', detail: `${downloads}${await exists(downloads) ? '' : ' (missing or macOS has not granted access)'}` });
-
-  const status   = await macosStatus({ binDir: ctx.binDir, servicesDir: ctx.servicesDir });
-  const missing  = Object.entries(status.launchers).filter(([, present]) => !present).map(([name]) => name);
-  const detail = missing.length ? `missing: ${missing.join(', ')} (run \`sheet-tools macos install\`)` : ctx.binDir;
-  checks.push({ name: 'Launchers', status: missing.length ? 'warn' : 'ok', detail });
-  if (status.brokenNode.length) {
-    checks.push({ name: 'Launcher node binary', status: 'fail', detail: `${status.brokenNode[0]} no longer exists; re-run \`sheet-tools macos install\`` });
+  const status = await macosStatus({ binDir: ctx.binDir, servicesDir: ctx.servicesDir });
+  checks.push({ name: 'Launcher', status: status.launcher ? 'ok' : 'warn', detail: status.launcher ? ctx.binDir : 'missing (run `sheet-tools macos install`)' });
+  if (status.brokenNode) {
+    checks.push({ name: 'Launcher node binary', status: 'fail', detail: `${status.brokenNode} no longer exists; re-run \`sheet-tools macos install\`` });
   }
   checks.push({ name: 'Finder Quick Action', status: status.quickAction ? 'ok' : 'warn', detail: status.quickAction ? 'installed' : 'not installed (run `sheet-tools macos install`)' });
   return checks;
