@@ -8,7 +8,6 @@ import { createLogger }      from '../utils/logger.js';
 import { stateDir as resolveStateDir, binDir as resolveBinDir } from '../utils/paths.js';
 import { GoogleApiClient }   from '../google/http.js';
 import { SheetsApi }         from '../google/sheets.js';
-import { DriveApi }          from '../google/drive.js';
 import { ImportLedger }      from '../services/ledger.js';
 import { run }               from '../utils/process.js';
 
@@ -32,7 +31,6 @@ import { run }               from '../utils/process.js';
  * @property {(text: string) => void} stdout
  * @property {(text: string) => void} stderr
  * @property {(profile: string) => Promise<SheetsApi>} sheets
- * @property {(profile: string) => Promise<DriveApi>} drive
  * @property {(question: string) => Promise<boolean>} confirm
  */
 
@@ -79,7 +77,6 @@ export async function createContext({ env = process.env, platform = process.plat
     servicesDir:  overrides.servicesDir ?? path.join(os.homedir(), 'Library', 'Services'),
     runner:       overrides.runner ?? run,
     sheets:       async (profile) => new SheetsApi(client(profile)),
-    drive:        async (profile) => new DriveApi(client(profile)),
     confirm:      overrides.confirm ?? (async (question) => {
       const rl = createInterface({ input: process.stdin, output: process.stderr });
       try {

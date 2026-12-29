@@ -140,29 +140,12 @@ test('invalid CSV is rejected before anything is created in Google', async () =>
   assert.equal(await h.run(['import']), 2);
 });
 
-test('drive folder: spreadsheet is moved into the configured app-owned folder; inaccessible folder fails early', async () => {
-  assert.equal(await h.run(['drive', 'create-folder', '--set', 'Reviews']), 0, h.text());
-  const folderId = [...h.mock.folders.keys()][0];
-  const file = await h.file('f.csv', 'a\n1\n');
-  assert.equal(await h.run(['import', file]), 0, h.text());
-  assert.deepEqual(onlySheet().parents, [folderId]);
-  assert.equal(h.mock.callsTo(/PATCH/).at(0).query.addParents, folderId);
-
-  const wrong = await createHarness({ config: { drive: { destinationFolderId: 'someoneElsesFolder123' } } });
-  try {
-    const f = await wrong.file('g.csv', 'a\n1\n');
-    assert.equal(await wrong.run(['import', f]), 6);
-    assert.equal(wrong.mock.callsTo(/^POST \/v4\/spreadsheets$/).length, 0, 'failed before creating anything');
-    assert.match(wrong.text(), /create-folder/);
-  } finally { await wrong.cleanup(); }
-});
-
 test('authentication failures: not signed in, revoked grant', async () => {
   const file = await h.file('a.csv', 'a\n1\n');
   const signedOut = await createHarness({ profiles: [] });
   try {
     assert.equal(await signedOut.run(['import', await signedOut.file('a.csv', 'a\n1\n')]), 4);
-    assert.match(signedOut.text(), /auth login --profile import/);
+    assert.match(signedOut.text(), /auth login/);
   } finally { await signedOut.cleanup(); }
 
   const revoked = async (url, init) => (String(url).includes('/token') ? Response.json({ error: 'invalid_grant' }, { status: 400 }) : fetch(url, init));

@@ -41,5 +41,4 @@ else
   echo "Kept credentials, configuration and logs. Re-run with --purge to delete them."
 fi
 
-echo "Delete the three Shortcuts manually in the Shortcuts app (they cannot be removed by script)."
 echo "Revoke access at https://myaccount.google.com/permissions if you did not use --purge."

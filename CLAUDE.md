@@ -1,6 +1,6 @@
 # CLAUDE.md: sheet-tools
 
-macOS utility: CSV → formatted Google Sheet; format an existing tab. Node.js ESM CLI is the engine; Shortcuts/Quick Actions only launch it.
+macOS utility: CSV → formatted Google Sheet (Finder right-click). Node.js ESM CLI is the engine; the Quick Action only launches it. Formatting existing sheets is out of scope.
 
 ## Commands
 
@@ -18,13 +18,13 @@ node bin/sheet-tools.js --help
 | Path | Responsibility |
 |---|---|
 | `src/cli/` | Arg parsing (`node:util.parseArgs`), command modules, `context.js` DI container, `import-runner.js`. No business logic. |
-| `src/services/` | Orchestration: `importer.js` (two-pass import), `formatter.js` (existing tab), `ledger.js` (duplicate guard + lock). Independent of macOS. |
+| `src/services/` | Orchestration: `importer.js` (two-pass import), `ledger.js` (duplicate guard + lock). Independent of macOS. |
 | `src/csv/` | `reader.js` (UTF-8 decode, streaming parse, scan pass, chunk pass), `coerce.js`, `limits.js`. |
-| `src/google/` | `http.js` (auth, retry), `sheets.js`, `drive.js`, `format.js` (pure request builder), `crop-safety.js` (pure analysis), `a1.js`. |
-| `src/auth/` | `oauth.js` (PKCE loopback, token refresh), `secret-store.js` (Keychain / in-memory), `profiles.js` (scopes). |
+| `src/google/` | `http.js` (auth, retry), `sheets.js`, `format.js` (pure request builder), `a1.js`. |
+| `src/auth/` | `oauth.js` (PKCE loopback, token refresh), `secret-store.js` (Keychain / in-memory), `profiles.js` (the single `drive.file` scope). |
 | `src/config/` | Defaults, strict schema validation, load/save of the user config. |
-| `src/macos/` | `downloads`, `chrome` (AppleScript), `open`, `notify`, `installer`. The only place that touches macOS. |
-| `src/utils/` | Errors/exit codes, logger + redaction, paths, process runner, URL parsing, safe fs. |
+| `src/macos/` | `open`, `notify`, `installer`. The only place that touches macOS. |
+| `src/utils/` | Errors/exit codes, logger + redaction, paths, process runner, safe fs. |
 
 ## Rules
 
@@ -34,9 +34,9 @@ node bin/sheet-tools.js --help
 - Subprocesses: `utils/process.js` `run()` (no shell, argv arrays). Pass user-controlled text as AppleScript **arguments**, never interpolate.
 - Google endpoints are constants; base URLs are overridable only via constructor (tests), never env/config.
 - Retry rule: creates (non-idempotent) are retried only on 429. Everything else idempotent may retry 5xx/network.
-- Existing-sheet operations must never write cell values or touch other tabs; cropping requires the crop-safety check or explicit confirmation.
-- Formatting order is a contract: freeze → font family → font size → crop → auto-resize → banding (`google/format.js`).
-- Shared behavior has one implementation (e.g., URL parsing in `utils/sheet-url.js`, formatting in `google/format.js`). Search before adding.
+- Operate only on spreadsheets this tool creates (`drive.file`). Do not add broader OAuth scopes without a security review.
+- Formatting order is a contract: freeze → font family → font size → auto-resize → banding (`google/format.js`; no crop step, the grid is created at data size).
+- Shared behavior has one implementation (e.g., formatting in `google/format.js`). Search before adding.
 - Tests use **synthetic data only**, in tmp dirs. Real employee/company data must never appear in fixtures.
 - Style: ES modules, `const` (never `var`), JSDoc on functions/classes/data shapes, minimal inline comments, align related assignments where practical, no extra runtime dependencies without a security review (currently only `csv-parse`).
 - Keep README, CHANGELOG and this file current with any behavior change.

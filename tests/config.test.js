@@ -3,7 +3,7 @@ import assert   from 'node:assert/strict';
 import fs       from 'node:fs/promises';
 import os       from 'node:os';
 import path     from 'node:path';
-import { loadConfig, initConfig, setConfigValue } from '../src/config/index.js';
+import { loadConfig } from '../src/config/index.js';
 import { DEFAULT_CONFIG } from '../src/config/defaults.js';
 import { ConfigError }    from '../src/utils/errors.js';
 
@@ -19,7 +19,6 @@ test('defaults match the specification', async () => {
     assert.deepEqual(config, DEFAULT_CONFIG);
     assert.equal(config.spreadsheet.fontFamily, 'Roboto Mono');
     assert.equal(config.import.valueInputOption, 'RAW');
-    assert.equal(config.drive.destinationFolderId, null);
   });
 });
 
@@ -42,7 +41,7 @@ test('invalid values, unknown keys and credential-like keys are rejected', async
       { spreadsheet: { fontSize: 0 } },
       { spreadsheet: { alternatingColors: { headerColor: 'red' } } },
       { import: { valueInputOption: 'USER_ENTERED' } },
-      { drive: { destinationFolderId: 'x y' } },
+      { drive: { destinationFolderId: 'abcdefghijk' } },
       { macos: { browser: 'Chrome; rm -rf /' } },
       { nonsense: true },
       { spreadsheet: { unknown: 1 } },
@@ -59,22 +58,5 @@ test('malformed JSON gives an actionable error naming the file', async () => {
   await withEnv(async (env, dir) => {
     await fs.writeFile(path.join(dir, 'config.json'), '{ nope');
     await assert.rejects(loadConfig(env), /invalid JSON/);
-  });
-});
-
-test('init writes defaults (0600) and refuses to overwrite; set validates and persists only overrides', async () => {
-  await withEnv(async (env) => {
-    const file = await initConfig(env);
-    assert.equal((await fs.stat(file)).mode & 0o777, 0o600);
-    await assert.rejects(initConfig(env), /already exists/);
-    await initConfig(env, { overwrite: true });
-
-    await fs.rm(file);
-    await setConfigValue('spreadsheet.fontSize', 11, env);
-    assert.deepEqual(JSON.parse(await fs.readFile(file, 'utf8')), { spreadsheet: { fontSize: 11 } });
-    await assert.rejects(setConfigValue('spreadsheet.fontSize', 'x', env), ConfigError);
-    await assert.rejects(setConfigValue('no.such.key', 1, env), /Unknown setting/);
-    await assert.rejects(setConfigValue('import.valueInputOption', 'USER_ENTERED', env), ConfigError);
-    assert.equal((await loadConfig(env)).config.spreadsheet.fontSize, 11);
   });
 });

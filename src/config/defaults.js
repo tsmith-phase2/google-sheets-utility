@@ -8,7 +8,6 @@ export const DEFAULT_CONFIG = Object.freeze({
     fontFamily:        'Roboto Mono',
     fontSize:          10,
     frozenRows:        1,
-    cropToData:        true,
     autoResizeColumns: true,
     alternatingColors: {
       enabled:         true,
@@ -24,12 +23,8 @@ export const DEFAULT_CONFIG = Object.freeze({
     inferDataTypes:         false,
     duplicateWindowMinutes: 10,
   },
-  drive: {
-    destinationFolderId: null,
-  },
   macos: {
-    downloadsDirectory: '~/Downloads',
-    browser:            'Google Chrome',
-    openAfterImport:    true,
+    browser:         'Google Chrome',
+    openAfterImport: true,
   },
 });

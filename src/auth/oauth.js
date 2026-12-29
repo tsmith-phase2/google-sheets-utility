@@ -204,8 +204,8 @@ export class OAuthManager {
 
     const tokens = await this.loadTokens(profile);
     if (!tokens) {
-      throw new AuthError(`Not signed in for the "${profile}" profile.`, {
-        hint: `Run \`sheet-tools auth login --profile ${profile}\`.`,
+      throw new AuthError(`Not signed in to Google.`, {
+        hint: `Run \`sheet-tools auth login\`.`,
       });
     }
     const client = await this.#requireClient();
@@ -220,7 +220,7 @@ export class OAuthManager {
       this.accessCache.delete(profile);
       if (body.error === 'invalid_grant') {
         throw new AuthError('Your Google authorization has expired or was revoked.', {
-          hint: `Run \`sheet-tools auth login --profile ${profile}\`. If this repeats weekly, the OAuth consent screen is in "Testing" mode (see docs/GOOGLE_SETUP.md).`,
+          hint: `Run \`sheet-tools auth login\`. If this repeats weekly, the OAuth consent screen is in "Testing" mode (see docs/GOOGLE_SETUP.md).`,
         });
       }
       throw new AuthError(`Token refresh failed (HTTP ${status}${body.error ? `, ${body.error}` : ''}).`, {

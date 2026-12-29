@@ -162,7 +162,7 @@ export function toApiError(status, parsed, { rateLimited, transient }) {
   }
   if (status === 403 && /scope|insufficient/i.test(`${reason} ${message}`)) {
     return new ApiError('The current authorization does not allow this operation.', {
-      status, reason, hint: 'Run `sheet-tools auth login --profile format` to grant spreadsheet access.',
+      status, reason, hint: 'Run `sheet-tools auth login` again and approve every requested permission.',
     });
   }
   if (status === 403 && /accessNotConfigured|SERVICE_DISABLED|has not been used|is disabled/i.test(`${reason} ${message}`)) {
@@ -178,7 +178,7 @@ export function toApiError(status, parsed, { rateLimited, transient }) {
   if (status === 404) {
     return new ApiError('Google could not find that file, or this authorization cannot access it.', {
       status, reason,
-      hint: 'With the narrow import authorization only files created by this tool are visible. For other spreadsheets run `sheet-tools auth login --profile format`.',
+      hint: 'sheet-tools can only access spreadsheets it created itself.',
     });
   }
   return new ApiError(`Google API error (HTTP ${status})${message ? `: ${message}` : ''}`, {

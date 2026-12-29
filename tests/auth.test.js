@@ -97,7 +97,7 @@ test('login: loopback + PKCE + state; stores only on success; sends verifier', a
 test('login fails clearly when consent is denied, scope is missing, or no refresh token is returned', async () => {
   const run = async (callbackQuery, tokenBody) => {
     const { store, oauth } = await manager(async () => Response.json(tokenBody ?? {}));
-    const attempt = oauth.login({ profile: 'format', timeoutMs: 5000, openUrl: async (url) => {
+    const attempt = oauth.login({ profile: 'import', timeoutMs: 5000, openUrl: async (url) => {
       const u = new URL(url);
       await fetch(`${u.searchParams.get('redirect_uri')}?${callbackQuery(u.searchParams.get('state'))}`);
     } });
@@ -105,14 +105,14 @@ test('login fails clearly when consent is denied, scope is missing, or no refres
   };
   const denied = await run((s) => `error=access_denied&state=${s}`);
   await assert.rejects(denied.attempt, /Authorization failed: access_denied/);
-  assert.equal(await denied.store.get(tokenAccount('format')), null);
+  assert.equal(await denied.store.get(tokenAccount('import')), null);
 
-  const noRefresh = await run((s) => `code=c&state=${s}`, { access_token: 'a', scope: PROFILES.format.scopes[0] });
+  const noRefresh = await run((s) => `code=c&state=${s}`, { access_token: 'a', scope: PROFILES.import.scopes[0] });
   await assert.rejects(noRefresh.attempt, /refresh token/);
 
   const narrowed = await run((s) => `code=c&state=${s}`, { refresh_token: 'r', scope: 'openid' });
   await assert.rejects(narrowed.attempt, /not granted/);
-  assert.equal(await narrowed.store.get(tokenAccount('format')), null);
+  assert.equal(await narrowed.store.get(tokenAccount('import')), null);
 });
 
 test('login without a stored client explains how to configure one', async () => {
@@ -140,7 +140,7 @@ test('access tokens are cached until near expiry, then refreshed (expired-token 
 
 test('refresh failures: revoked/expired grant and not-signed-in give actionable AuthErrors', async () => {
   const { store, oauth } = await manager(async () => Response.json({ error: 'invalid_grant' }, { status: 400 }));
-  await assert.rejects(oauth.getAccessToken('import'), (err) => err instanceof AuthError && /auth login --profile import/.test(err.hint));
+  await assert.rejects(oauth.getAccessToken('import'), (err) => err instanceof AuthError && /auth login/.test(err.hint));
   await store.set(tokenAccount('import'), JSON.stringify({ refreshToken: 'rt', scopes: [], obtainedAt: 'x' }));
   await assert.rejects(oauth.getAccessToken('import'), (err) => /expired or was revoked/.test(err.message) && /Testing/.test(err.hint));
 
@@ -159,7 +159,7 @@ test('logout revokes at Google and deletes locally, even if revoke fails', async
   assert.deepEqual(await oauth.logout('import'), { removed: false, revoked: false });
 
   const offline = await manager(async () => { throw new Error('offline'); });
-  await offline.store.set(tokenAccount('format'), JSON.stringify({ refreshToken: 'rt', scopes: [], obtainedAt: 'x' }));
-  assert.deepEqual(await offline.oauth.logout('format'), { removed: true, revoked: false });
-  assert.equal(await offline.store.get(tokenAccount('format')), null);
+  await offline.store.set(tokenAccount('import'), JSON.stringify({ refreshToken: 'rt', scopes: [], obtainedAt: 'x' }));
+  assert.deepEqual(await offline.oauth.logout('import'), { removed: true, revoked: false });
+  assert.equal(await offline.store.get(tokenAccount('import')), null);
 });

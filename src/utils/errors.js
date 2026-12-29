@@ -1,5 +1,5 @@
 /**
- * Process exit codes. Stable contract for scripts, Shortcuts and notifications.
+ * Process exit codes. Stable contract for scripts and notifications.
  * @readonly
  * @enum {number}
  */
@@ -11,7 +11,6 @@ export const ExitCode = Object.freeze({
   AUTH:                4,
   INPUT:               5,
   API:                 6,
-  NEEDS_CONFIRMATION:  7,
   ENVIRONMENT:         8,
 });
 
@@ -68,12 +67,6 @@ export class EnvironmentError extends SheetToolsError {
   }
 }
 
-export class ConfirmationRequiredError extends SheetToolsError {
-  constructor(message, options = {}) {
-    super(message, { code: 'E_CONFIRMATION', exitCode: ExitCode.NEEDS_CONFIRMATION, ...options });
-  }
-}
-
 /**
  * Failure reported by a Google API.
  */
@@ -102,7 +95,7 @@ export class PartialImportError extends SheetToolsError {
    * @param {object} options
    * @param {string} options.spreadsheetId
    * @param {string} options.url
-   * @param {string} options.stage Stage that failed (write, format, move).
+   * @param {string} options.stage Stage that failed (write, format).
    */
   constructor(message, { spreadsheetId, url, stage, cause }) {
     super(message, {
